@@ -87,7 +87,17 @@ jobs:
 
       - name: Build release APK
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        run: flutter build apk --release
+        run: >
+          flutter build apk --release
+          --dart-define=SENTRY_ENVIRONMENT=production
+          --split-debug-info=build/app/outputs/symbols
+          --obfuscate
+
+      - name: Upload debug symbols to Sentry
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && env.SENTRY_AUTH_TOKEN != ''
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        run: dart run sentry_dart_plugin
 
       - name: Upload release APK
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
