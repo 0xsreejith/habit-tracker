@@ -1,4 +1,5 @@
-name: Build Android APK
+
+name: Flutter Android CI/CD
 
 on:
   push:
@@ -7,17 +8,23 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
-  group: build-apk-${{ github.ref }}
+  group: android-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build-apk:
+  build-android:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -28,8 +35,12 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: ${{ vars.FLUTTER_VERSION }}
           channel: stable
           cache: true
+
+      - name: Flutter environment
+        run: flutter --version
 
       - name: Install dependencies
         run: flutter pub get
@@ -43,32 +54,49 @@ jobs:
       - name: Run tests
         run: flutter test
 
-      - name: Validate signing secrets
+      - name: Prepare release signing
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          [ -n "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" ] || (echo "Missing secret: ANDROID_KEYSTORE_BASE64" && exit 1)
-          [ -n "${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" ] || (echo "Missing secret: ANDROID_KEYSTORE_PASSWORD" && exit 1)
-          [ -n "${{ secrets.ANDROID_KEY_ALIAS }}" ] || (echo "Missing secret: ANDROID_KEY_ALIAS" && exit 1)
-          [ -n "${{ secrets.ANDROID_KEY_PASSWORD }}" ] || (echo "Missing secret: ANDROID_KEY_PASSWORD" && exit 1)
+          set -euo pipefail
+          umask 077
 
-      - name: Prepare release keystore
-        run: |
+          for var in KEYSTORE_BASE64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!var}" ]; then
+              echo "::error::Missing signing secret: $var"
+              exit 1
+            fi
+          done
+
           mkdir -p android/app
-          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > android/app/upload-keystore.jks
-          cat > android/key.properties <<KEYS
-          storePassword=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}
-          keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}
-          storeFile=upload-keystore.jks
-          KEYS
+
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode \
+            > android/app/upload-keystore.jks
+
+          printf '%s\n' \
+            "storePassword=$STORE_PASSWORD" \
+            "keyPassword=$KEY_PASSWORD" \
+            "keyAlias=$KEY_ALIAS" \
+            "storeFile=upload-keystore.jks" \
+            > android/key.properties
 
       - name: Build release APK
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: flutter build apk --release
 
       - name: Upload release APK
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
           name: app-release-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 14
+          if-no-files-found: error
 
       - name: Cleanup signing files
         if: always()

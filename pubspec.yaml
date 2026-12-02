@@ -38,6 +38,8 @@ dependencies:
   flutter_heatmap_calendar: ^1.0.5
   shared_preferences: ^2.2.0
 
+  material_ui: ^1.12.0
+  cupertino_ui: ^1.1.7
 dev_dependencies:
   flutter_test:
     sdk: flutter
