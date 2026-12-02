@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:habit_tracker/app/app.dart';
 import 'package:habit_tracker/core/theme/theme_provider.dart';
 import 'package:habit_tracker/services/habit_database.dart';
