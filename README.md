@@ -41,6 +41,7 @@ This project targets **mobile platforms** (primarily Android, with iOS project f
 | Preferences | `shared_preferences` |
 | UI & Visualization | `material_ui`, `cupertino_ui`, `flutter_heatmap_calendar` |
 | Monitoring & Observability | `sentry_flutter`, `sentry_dart_plugin` ([Sentry Docs](docs/sentry.md)) |
+| Dependency Management | GitHub Dependabot ([Dependabot Docs](docs/dependabot.md)) |
 | CI/CD | GitHub Actions ([`.github/workflows/build-apk.yml`](.github/workflows/build-apk.yml)) |
 | Code Generation & Tooling | `build_runner`, `isar_generator`, `flutter_lints`, `flutter_launcher_icons`, `flutter_native_splash` |
 
@@ -52,7 +53,7 @@ Even though Gridly is a hobby project, the goal is to maintain a full production
 
 - [x] **Sentry** — Crash reporting, performance tracing, session replay, and automated debug symbol upload ([read the Sentry developer guide](docs/sentry.md))
 - [x] **GitHub Actions CI/CD** — Formatting, static analysis, widget tests, and signed/obfuscated release APK builds
-- [ ] **Dependabot** — Automated dependency and GitHub Actions version updates
+- [x] **Dependabot** — Automated dependency and GitHub Actions version updates ([read the Dependabot developer guide](docs/dependabot.md))
 - [ ] **Mocktail** — Clean unit and widget test mocking
 - [ ] **Maestro** — End-to-end mobile UI testing flows
 - [ ] **Shorebird** — Over-the-air (OTA) Code Push updates
@@ -62,6 +63,7 @@ Even though Gridly is a hobby project, the goal is to maintain a full production
 ## Developer Documentation
 
 - **[Sentry Setup & Developer Guide](docs/sentry.md)** — How Sentry is initialized, configured for environments/sampling/replays, and wired into CI for debug symbol uploads.
+- **[Dependabot Setup & Developer Guide](docs/dependabot.md)** — Why Dependabot is used, how `pub`, `github-actions`, and `gradle` updates are configured, and how to enable security alerts in GitHub settings.
 
 ---
 
